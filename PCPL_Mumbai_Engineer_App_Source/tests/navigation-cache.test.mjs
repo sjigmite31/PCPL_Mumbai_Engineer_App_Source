@@ -1,0 +1,11 @@
+import vm from 'node:vm';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const events={},entries=new Map();let offline=false;const origin='https://pcpl.test';
+const context={URL,Headers,Response,AbortSignal,location:{origin},importScripts:()=>{},PCPLStore:{},self:{addEventListener:(name,fn)=>events[name]=fn,skipWaiting:async()=>{},clients:{claim:async()=>{}}},caches:{open:async()=>({put:async(key,r)=>entries.set(key,r),match:async key=>entries.get(key)?.clone()}),match:async()=>{throw Error('Cross-version cache lookup must not be used')},keys:async()=>[],delete:async()=>true},fetch:async()=>{if(offline)throw Error('offline');const response=new Response('<html>PCPL login</html>',{headers:{'Content-Type':'text/html','Content-Encoding':'gzip'}});Object.defineProperty(response,'redirected',{value:true});return response}};
+vm.createContext(context);vm.runInContext(readFileSync('public/sw.js','utf8'),context);
+let install;events.install({waitUntil:p=>install=p});await install;
+entries.set('/visit',new Response('<html>OLD DASHBOARD</html>'));
+for(const path of ['/visit.html','/visit','/']){let handled;events.fetch({request:{url:origin+path,method:'GET',mode:'navigate',redirect:'manual'},respondWith:p=>handled=p});const response=await handled;assert.equal(response.redirected,false);assert.equal(response.headers.get('content-encoding'),null);assert.match(await response.text(),/PCPL login/)}
+offline=true;let result;events.fetch({request:{url:origin+'/visit',method:'GET',mode:'navigate',redirect:'manual'},respondWith:p=>result=p});assert.equal((await result).status,200);
+entries.clear();events.fetch({request:{url:origin+'/visit',method:'GET',mode:'navigate',redirect:'manual'},respondWith:p=>result=p});assert.equal((await result).status,503);
+let intercepted=false;events.fetch({request:{url:origin+'/repair',method:'GET',mode:'navigate'},respondWith:()=>intercepted=true});assert.equal(intercepted,false);
+console.log('PASS: redirected responses copied safely; canonical, legacy and root navigation; offline cached navigation; explicit first-use offline fallback; recovery route bypasses cache; online navigation replaces stale dashboard; cross-version cache lookup blocked.');

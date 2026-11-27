@@ -1,0 +1,2 @@
+import {currentUser,publicUser,jsonError} from '../../../../lib/pcpl-auth';
+export async function GET(req:Request){try{const u=await currentUser(req);return u?Response.json(publicUser(u),{headers:{'Cache-Control':'no-store'}}):jsonError('Sign in with your PCPL ID and PIN. Offline drafts stay on this device.')}catch{return jsonError('Cannot check the PCPL session. Offline drafts stay on this device.',503)}}

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#12372f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="PCPL Visits">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icon192.png">
+    <link rel="icon" href="/favicon.svg">
+    <link rel="stylesheet" href="/visit-v8.css">
+    <title>PCPL · Engineer Visits</title>
+</head>
+
+<body class="auth-pending">
+    <section id="loginScreen" class="loginScreen">
+        <div class="loginCard"><span class="brandicon">P</span>
+            <div class="eyebrow">PCPL FIELD OPERATIONS</div>
+            <h1>Welcome back.</h1>
+            <p>Sign in with your PCPL mobile number or office ID.</p>
+            <form id="loginForm"><label for="loginId">Mobile number / office ID</label><input id="loginId"
+                    name="username" autocomplete="username" autocapitalize="none" autocorrect="off"
+                    placeholder="10-digit mobile number or admin" required><label for="loginPin">PCPL PIN</label><input
+                    id="loginPin" name="password" type="password" inputmode="numeric" pattern="[0-9]{6,8}"
+                    autocomplete="current-password" placeholder="6–8 digit PIN" required><button class="primary"
+                    type="submit" id="loginSubmit">Sign in to PCPL →</button>
+                <p id="loginError" role="alert"></p>
+            </form><small>Session remembered for up to 30 days on this device.<br>Contact the PCPL office if you need a
+                PIN.</small>
+        </div>
+    </section>
+    <aside class="sidebar"><a class="brand" href="/visit"><span class="brandicon">P</span><span>PCPL<span
+                    class="brandSub">VALUERS & APPRAISALS</span></span></a>
+        <div class="workspace">MUMBAI HEAD OFFICE</div>
+        <nav><button class="nav active" data-view="visits"><span>▤</span> My visits <b
+                    id="navCount">0</b></button><button class="nav" data-view="office"><span>▦</span> Office
+                dashboard</button><button class="nav" data-view="queue"><span>↥</span> Upload queue <b
+                    id="queueCount">0</b></button><button class="nav" data-view="accounts" id="accountsNav"
+                hidden><span>♙</span> PCPL accounts</button><button class="nav" data-view="help"><span>?</span> Install
+                & help</button></nav>
+        <div class="sidebarFoot"><span class="pulse"></span> Built for work in the field<p>Capture offline. Send when
+                connected.</p><a href="https://www.pcpl.biz" target="_blank" rel="noopener">www.pcpl.biz ↗</a></div>
+    </aside>
+    <div class="main">
+        <header class="topbar"><span class="mobileBrand">PCPL <small>FIELD VISITS</small></span>
+            <div class="crumb">Operations <span>/</span> <strong id="crumb">Engineer visits</strong></div>
+            <div class="topActions"><span class="smallBadge" id="appVersion">App v9</span><span id="userName"
+                    class="muted"></span><button id="logout" class="quiet">Sign out</button><span id="connection"
+                    class="pill">Checking connection</span><button id="install" class="quiet">Install app ↗</button>
+                <div class="avatar">AP</div>
+            </div>
+        </header>
+        <main>
+            <div class="pageheading">
+                <div>
+                    <div class="eyebrow">PCPL FIELD OPERATIONS</div>
+                    <h1 id="title">Engineer visits</h1>
+                    <p id="subtitle">Everything you need on site. Even without a signal.</p>
+                </div><button id="newVisit" class="primary">＋ New visit</button>
+            </div>
+            <div id="notice" role="status" hidden></div>
+            <section id="stats" class="stats"></section>
+            <section class="offlineBanner"><span class="shield">✓</span>
+                <div><strong>Your work stays with you.</strong>
+                    <p id="offlineInfo">Data and photos save on this device. Submitted visits send automatically when
+                        connected.</p>
+                </div><span class="smallBadge" id="offlineReady">Preparing offline access…</span>
+            </section>
+            <section id="content"></section>
+            <footer>Patwardhan Consultant Pvt Ltd <span>•</span> Mumbai HO <span>•</span> App v9 · Editable site details
+                · Geo-tagged camera photos</footer>
+        </main>
+    </div>
+    <div id="editor" class="modal" hidden>
+        <div class="editorPanel">
+            <header class="editorTop">
+                <div>
+                    <div class="eyebrow" id="editRef">FIELD VISIT</div>
+                    <h2 id="editTitle">Visit details</h2>
+                </div><button id="closeEditor" class="iconButton" aria-label="Close form">✕</button>
+            </header>
+            <div class="editMeta"><span id="saveState">Saved on this phone</span><span id="editStatus"
+                    class="pill">Draft</span></div>
+            <div class="formTabs" id="formTabs"></div>
+            <form id="visitForm">
+                <div id="formBody"></div>
+            </form>
+            <div class="editorFooter"><button id="draftBackup" class="secondary" hidden>Backup draft</button><button
+                    id="saveDraft" class="secondary">Save draft</button><button id="submitVisit" class="primary">Submit
+                    to office ↥</button></div>
+        </div>
+    </div>
+    <dialog id="photoDialog"><button id="closePhoto" class="iconButton">✕</button><img id="fullPhoto"
+            alt="Visit photograph"></dialog>
+    <div id="toast" role="status" hidden></div>
+    <script src="/sync-core.js"></script>
+    <script src="/visit-v8.js" defer></script>
+</body>
+
+</html>

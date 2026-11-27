@@ -1,0 +1,8 @@
+import {chatGPTSignInPath,chatGPTSignOutPath} from '../chatgpt-auth';
+import {recoveryOwner} from '../../lib/recovery-owner';
+import RecoveryForm from './recovery-form';
+export const dynamic='force-dynamic';
+export default async function Recovery(){
+ const {user,allowed}=await recoveryOwner();
+ return <main style={{minHeight:'100vh',background:'#f2f5ed',display:'grid',placeItems:'center',padding:24,fontFamily:'Arial,sans-serif',color:'#143d32'}}><section style={{width:'100%',maxWidth:460,background:'white',padding:32,borderRadius:14,border:'1px solid #d7e1d2'}}><p style={{fontWeight:700,letterSpacing:2,fontSize:12}}>PCPL OFFICE ACCOUNT</p><h1 style={{fontSize:28,fontWeight:700,margin:'14px 0'}}>Set a new admin PIN</h1>{!user?<><p style={{lineHeight:1.6}}>Verify your ownership using the ChatGPT account that owns this PCPL app. Then choose a new PCPL admin PIN.</p><a target="_top" href={chatGPTSignInPath('/admin-recovery')} style={{display:'block',background:'#143d32',color:'white',padding:14,borderRadius:6,textAlign:'center',marginTop:24}}>Verify owner with ChatGPT</a><p style={{fontSize:13,lineHeight:1.6,marginTop:20}}>This verification is for office account recovery. Engineers continue using their PCPL mobile number and PIN.</p></>:!allowed?<><p style={{lineHeight:1.6,margin:'20px 0'}}>This ChatGPT account is not authorized to recover the PCPL office account. Sign in with the account that owns this app.</p><a target="_top" href={chatGPTSignOutPath('/admin-recovery')}>Switch ChatGPT account</a></>:<><p style={{lineHeight:1.6,margin:'16px 0'}}>Ownership verified. Choose a new 6–8 digit PIN for office ID <strong>admin</strong>.</p><RecoveryForm/></>}</section></main>
+}

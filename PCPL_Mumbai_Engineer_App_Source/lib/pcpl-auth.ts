@@ -1,0 +1,17 @@
+import {env} from 'cloudflare:workers';
+import {getDb} from '../db';
+import {pcplUsers,pcplSessions,loginAttempts,photoOwners,visits,assignments} from '../db/schema';
+import {eq,and,gt,sql} from 'drizzle-orm';
+const hex=(b:ArrayBuffer|Uint8Array)=>Array.from(new Uint8Array(b)).map(n=>n.toString(16).padStart(2,'0')).join('');
+export const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
+export async function digest(s:string){return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))}
+export async function pinHash(pin:string,salt:string){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},key,256))}
+export function same(a:string,b:string){if(a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0}
+export function csrf(req:Request){const origin=req.headers.get('Origin');return origin===new URL(req.url).origin}
+export function jsonError(message:string,status=401){return Response.json({error:message},{status,headers:{'Cache-Control':'no-store'}})}
+export function publicUser(u:any){return {id:u.id,login:u.login,name:u.name,role:u.role}}
+export async function ensureAdmin(){const vars=env as unknown as Record<string,string>;if(!vars.PCPL_ADMIN_SALT||!vars.PCPL_ADMIN_PIN_HASH)return;await getDb().insert(pcplUsers).values({id:'pcpl-admin',login:'admin',name:'PCPL Office Admin',role:'admin',pinHash:vars.PCPL_ADMIN_PIN_HASH,salt:vars.PCPL_ADMIN_SALT,active:1}).onConflictDoNothing()}
+export async function currentUser(req:Request){const token=(req.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('pcpl_session='))?.slice(13);if(!token||!/^[0-9a-f]{64}$/.test(token))return null;const rows=await getDb().select({user:pcplUsers}).from(pcplSessions).innerJoin(pcplUsers,eq(pcplSessions.userId,pcplUsers.id)).where(and(eq(pcplSessions.tokenHash,await digest(token)),gt(pcplSessions.expires,Date.now()),eq(pcplUsers.active,1))).limit(1);return rows[0]?.user||null}
+export async function limited(key:string,max:number){const now=Date.now();await getDb().insert(loginAttempts).values({key,count:1,resetAt:now+900000}).onConflictDoUpdate({target:loginAttempts.key,set:{count:sql`CASE WHEN ${loginAttempts.resetAt} < ${now} THEN 1 ELSE ${loginAttempts.count}+1 END`,resetAt:sql`CASE WHEN ${loginAttempts.resetAt} < ${now} THEN ${now+900000} ELSE ${loginAttempts.resetAt} END`}});const [r]=await getDb().select().from(loginAttempts).where(eq(loginAttempts.key,key));return r.count>max}
+export async function canAccessVisit(id:string,user:any){if(user.role==='admin')return true;const [a]=await getDb().select().from(assignments).where(eq(assignments.id,id));if(a)return a.engineerId===user.id;const [v]=await getDb().select().from(visits).where(eq(visits.id,id));if(v)return v.ownerId===user.id;const [owner]=await getDb().select().from(photoOwners).where(eq(photoOwners.visitId,id));return !!owner&&owner.userId===user.id}
+export async function reserveVisit(id:string,user:any){const [a]=await getDb().select().from(assignments).where(eq(assignments.id,id));if(a&&a.engineerId!==user.id)return false;const [v]=await getDb().select().from(visits).where(eq(visits.id,id));if(v)return v.ownerId===user.id||user.role==='admin';await getDb().insert(photoOwners).values({visitId:id,userId:user.id}).onConflictDoNothing();return canAccessVisit(id,user)}

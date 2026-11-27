@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1793359387478,
+      "tag": "0000_busy_pestilence",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1793362260438,
+      "tag": "0001_steep_blue_shield",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793424089345,
+      "tag": "0002_normal_red_shift",
+      "breakpoints": true
+    }
+  ]
+}

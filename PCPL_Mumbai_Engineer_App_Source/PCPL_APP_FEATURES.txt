@@ -1,0 +1,246 @@
+PCPL MUMBAI ENGINEER APP
+SCREENS, TABLES AND FUNCTIONALITIES
+
+OVERVIEW
+--------
+This application supports two PCPL roles:
+
+1. Office administrator (role: admin)
+2. Field engineer (role: engineer)
+
+PCPL sign-in uses an office ID or a 10-digit mobile number and a 6-8 digit
+PIN. It does not use an engineer ChatGPT account or email verification.
+An administrator creates and manages engineer accounts.
+
+The application is an offline-capable field tool. Visit drafts and photos
+are first kept in the browser on the device. Submitted data is sent to the
+server when connectivity is available. The current version does not
+automatically update Windows Allocation/MIS files.
+
+
+SCREENS
+-------
+
+1. PCPL Sign-in
+   Route: /visit
+   Available to: Admin and engineers
+   Functions:
+   - Sign in using office ID "admin" or a registered 10-digit engineer
+     mobile number, plus a 6-8 digit PIN.
+   - Remember a PCPL session for up to 30 days on the device.
+   - Show a sign-in error for invalid credentials or unavailable service.
+
+2. Engineer Visits
+   Available to: Admin and engineers
+   Functions:
+   - View visit cards with bank, customer, address, engineer, date, photo
+     count, last-saved/submitted time, and current status.
+   - Filter visits by all, drafts, pending, or sent.
+   - Search by customer, bank, or engineer.
+   - Create a new visit or continue an existing draft.
+   - Create a test draft.
+   - See status such as Draft, Waiting to send, Uploading, Sent to office,
+     or Assigned.
+   - Admin can review all server visits. Engineers are restricted to their
+     own visits and assigned work.
+
+3. Visit Editor
+   Available to: Admin and engineers
+   The editor has six tabs:
+
+   A. Property
+      - Allocation Case ID and bank/office reference
+      - Engineer and visit date
+      - Bank, customer, site address, landmark
+      - Name on entrance door and society board
+      - Property type, structure type, inspection access and access remarks
+
+   B. Visit & building
+      - Latitude and longitude; capture current GPS on request or enter
+        coordinates manually
+      - Person met, phone, occupancy/current use, occupant name
+      - Sale, purchase, tenant, or construction status; tenant name and rent
+      - Floors, wings, lifts, flats per floor, construction year
+      - Unit and floor details
+      - Railway station, bus stop, and hospital with distance
+
+   C. Measurements & sketch
+      - Documented area and basis
+      - Measured carpet, balcony/flower bed, terrace, and sale/BUA areas
+      - Measurement notes/restrictions
+      - Add/remove room or portion measurements using length and width in
+        metres; show calculated totals as a measurement aid
+
+   D. Site boundaries
+      - East, west, north, and south boundaries for the building
+      - East, west, north, and south boundaries for the premises
+
+   E. Construction progress
+      - Overall construction stage and project start date
+      - RCC, internal/external brickwork, internal/external plaster,
+        flooring, painting, woodwork, and services stages
+      - Engineer-assessed completion percentage
+      - Construction observations and remarks
+
+   F. Photos & office submission
+      - Add photos from camera or gallery; up to 30 JPEG, PNG, or WebP
+        images per visit. Images are resized for upload.
+      - Categorize photos as Building exterior, Interior, Approach road,
+        Name board / door, GPS / location, Engineer at site,
+        Measurement sketch, Visit sheet, or Other.
+      - Camera images can be stamped with coordinates, date, and time in
+        IST. If GPS is unavailable, the app marks it unavailable.
+      - Gallery images retain their existing content; the app does not
+        invent their capture location or time.
+      - Add notes for the back office.
+      - Check required visit details and attach at least one photo before
+        submission.
+      - Save a draft, submit online, or queue the submission while offline.
+      - Submitted/queued copies are locked to preserve the submitted data;
+        users can review/export them.
+
+4. Upload Queue
+   Available to: Admin and engineers
+   Functions:
+   - Show visits waiting to send or uploading.
+   - Retry when the app is online, reopened, or during periodic retry.
+   - Keep unsent work on the device until the office acknowledges receipt.
+   - Drafts are not automatically submitted.
+   - Android background retry is available where supported. On iPhone,
+     reopen the app after returning to coverage to resume work.
+
+5. Office Dashboard
+   Available to: Admin only
+   Functions:
+   - Manually allocate a case to an active engineer.
+   - Enter Case ID, customer, bank, property address, contact, reference,
+     planned visit date, and engineer.
+   - Import an Allocation CSV (up to 200 cases per import).
+   - Download the CSV template and export received visits as CSV.
+   - Refresh office cases, assignments, and received visits.
+   - See assigned cases and whether each has been received/submitted.
+   - Review submitted visit data and photos; export an individual visit as
+     structured JSON.
+   - Re-importing a Case ID can update a pending assignment. Submitted
+     visits and visits with in-progress uploads are retained rather than
+     silently overwritten.
+   - Admin can review all visits; engineers only see their own visits and
+     assigned cases.
+
+6. PCPL Accounts
+   Available to: Admin only
+   Functions:
+   - Create an engineer account using full name, 10-digit mobile number,
+     and a 6-8 digit PIN.
+   - Reset an engineer's PIN by saving the account again with a new PIN.
+   - Disable an engineer account; existing sessions are removed.
+   - Re-enable an account by saving the account again.
+   - View account name, login/mobile, role, and active/disabled status.
+   - The app does not display saved PINs.
+
+7. Install & Help
+   Available to: Admin and engineers
+   Functions:
+   - Instructions for installing the app on Android or iPhone.
+   - Offline save, upload retry, camera/GPS permission, and safe-storage
+     guidance.
+   - Export all local visit drafts as a phone backup or export the active
+     draft from the editor.
+   - Change the signed-in user's PIN by entering the current PIN and a new
+     6-8 digit PIN. The user must sign in again after changing it.
+   - Provide PCPL sign-in navigation and office/pilot notes.
+
+8. Admin PIN Recovery
+   Route: /admin-recovery
+   Available to: App owner after ChatGPT owner verification
+   Functions:
+   - Verify the app owner's ChatGPT identity against the configured
+     recovery-owner email.
+   - Set a new 6-8 digit PIN for office ID "admin".
+   - This is a separate owner recovery flow; it does not recover an
+     engineer's PIN.
+
+
+SERVER DATABASE TABLES
+----------------------
+The application uses a Cloudflare D1 SQLite database. Visit form data is
+stored as a JSON payload in the visits table; the form fields are not
+individual SQL columns.
+
+1. visits
+   - id: visit/assignment identifier
+   - owner_id: user who owns/submitted the visit
+   - payload: JSON visit, fields, room measurements, photos metadata and
+     submission state
+   - revision: version number used for safe updates
+   - updated_at: server update time
+
+2. pcpl_users
+   - id: user identifier
+   - login: unique admin ID or engineer mobile number
+   - name: display name
+   - role: admin or engineer
+   - pin_hash: salted PIN hash; raw PIN is not stored
+   - salt: per-account PIN salt
+   - active: account enabled/disabled flag
+
+3. pcpl_sessions
+   - token_hash: hashed session token
+   - user_id: account owning the session
+   - expires: session expiry timestamp
+
+4. pcpl_login_attempts
+   - key: hashed account/IP or action key
+   - count: attempts recorded in the rate-limit window
+   - reset_at: rate-limit reset time
+
+5. pcpl_photo_owners
+   - visit_id: visit/photo-work identifier
+   - user_id: user reserving/owning the photo work
+
+6. pcpl_assignments
+   - id: assignment identifier
+   - case_id: unique Allocation Case ID
+   - engineer_id: assigned engineer account
+   - payload: JSON case details
+   - created_at: assignment creation time
+
+
+OTHER STORAGE
+-------------
+- Photo binary files are stored in the configured Cloudflare R2 bucket,
+  separately from D1. D1 stores their visit/photo metadata in the visit
+  payload.
+- Unsubmitted visit drafts and their local photos are kept in the browser's
+  IndexedDB object store named "visits".
+- The browser also caches the signed-in identity for offline UI behavior.
+  Server APIs still require a valid PCPL session for protected operations.
+- Local development uses local Wrangler/D1/R2 state. It is separate from
+  hosted production data and accounts.
+
+
+ACCESS SUMMARY
+--------------
+Action                                      Admin       Engineer
+------------------------------------------  ----------  ----------
+Create and manage engineer accounts         Yes         No
+Allocate/import cases                       Yes         No
+View all received visits                    Yes         No
+View own visits                              Yes         Yes
+View assigned cases                         Yes         Yes
+Create/edit own local drafts                 Yes         Yes
+Submit visits and photos                    Yes         Yes
+Review/export received visit data            Yes         No
+Change own PIN                               Yes         Yes
+Disable/re-enable engineer account           Yes         No
+Use install/help and local backup features   Yes         Yes
+
+
+CURRENT LIMITATIONS
+-------------------
+- The app does not automatically write received visit data into the
+  Windows Allocation/MIS files.
+- The office bridge/integration is separate from the screens described
+  above; the app itself does not claim that Windows files were updated.
+- The local development database is separate from hosted production
+  accounts and data.

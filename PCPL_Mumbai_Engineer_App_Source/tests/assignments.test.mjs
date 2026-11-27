@@ -1,0 +1,37 @@
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const table=name=>({table:name,id:{table:name,key:'id'},caseId:{table:name,key:'caseId'},engineerId:{table:name,key:'engineerId'},createdAt:{table:name,key:'createdAt'},payload:{table:name,key:'payload'}});
+const assignments=table('assignments'),pcplUsers=table('users'),visits=table('visits'),photoOwners=table('photoOwners');
+let user={id:'office',role:'admin'},rows=[],users=[{id:'eng1',login:'9000000001',name:'Engineer One',role:'engineer',active:1},{id:'eng2',login:'9000000002',name:'Engineer Two',role:'engineer',active:1}],submitted=[],uploads=[];
+const eq=(a,b)=>({a,b}),and=(...conditions)=>({conditions}),sql=(parts,...values)=>({notReserved:values[0].table,id:values[2]});
+function allows(r,c){if(c.conditions)return c.conditions.every(x=>allows(r,x));if(c.notReserved)return !(c.notReserved==='visits'?submitted:uploads).some(x=>x.id===r.id);return r[c.a.key]===c.b}
+const getDb=()=>({select(){let source,condition,joined=false;const q={from(t){source=t.table;return q},leftJoin(){joined=true;return q},where(c){condition=c;return q},orderBy(){return q},limit(){return q},then(resolve,reject){let out=source==='users'?users:source==='visits'?submitted:rows;if(condition)out=out.filter(r=>allows(r,condition));if(joined)out=out.map(a=>({assignment:a,submitted:submitted.find(v=>v.id===a.id)?.id}));return Promise.resolve(out).then(resolve,reject)}};return q},update(){return {set(patch){return {where(condition){return {async returning(){const changed=rows.filter(r=>allows(r,condition));for(const r of changed)Object.assign(r,patch);return changed.map(r=>({id:r.id}))}}}}}}},insert(){return {values(v){return {async onConflictDoNothing(){if(!rows.some(r=>r.caseId===v.caseId))rows.push(v)}}}}}});
+const modules={'../../../db':{getDb},'../../../db/schema':{assignments,pcplUsers,visits,photoOwners},'../../../lib/pcpl-auth':{currentUser:async()=>user,csrf:r=>r.headers.get('Origin')==='https://test.pcpl',jsonError:(error,status=401)=>Response.json({error},{status})},'drizzle-orm':{eq,desc:x=>x,and,sql}};
+const code=ts.transpileModule(readFileSync('app/api/assignments/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const context={exports:{},require:n=>modules[n],Response,crypto,Date};vm.createContext(context);vm.runInContext(code,context);const {GET,POST}=context.exports;
+const post=cases=>POST(new Request('https://test.pcpl/api/assignments',{method:'POST',headers:{Origin:'https://test.pcpl','Content-Type':'application/json'},body:JSON.stringify({cases})}));
+const f={caseId:'CASE-1',customer:'Test Customer',bank:'Test Bank',address:'Test Address',engineerMobile:'9000000001'};
+assert.equal((await (await post([f])).json()).added,1);
+assert.equal((await (await post([f])).json()).skipped,1);
+assert.equal(rows.length,1);
+assert.equal((await (await post([f])).json()).results[0].matched,true);
+assert.equal((await (await post([{...f,engineerMobile:'9000000002'}])).json()).results[0].matched,true);
+assert.equal(rows[0].engineerId,'eng2');
+uploads.push({id:rows[0].id});assert.equal((await (await post([f])).json()).results[0].matched,false);assert.equal(rows[0].engineerId,'eng2');uploads=[];
+submitted.push({id:rows[0].id});assert.equal((await (await post([f])).json()).results[0].matched,false);submitted=[];
+assert.equal((await (await post([f])).json()).results[0].matched,true);
+assert.equal((await (await post([{...f,caseId:'CASE-2',engineerMobile:'9999999999'}])).json()).errors.length,1);
+assert.equal((await (await post([{...f,caseId:''}])).json()).errors.length,1);
+assert.equal((await POST(new Request('https://test.pcpl/api/assignments',{method:'POST'}))).status,403);
+user={id:'eng2',role:'engineer'};assert.equal((await (await GET(new Request('https://test.pcpl'))).json()).length,0);assert.equal((await post([f])).status,403);
+user={id:'eng1',role:'engineer'};assert.equal((await (await GET(new Request('https://test.pcpl'))).json()).length,1);
+submitted.push({id:rows[0].id});assert.equal((await (await GET(new Request('https://test.pcpl'))).json())[0].status,'submitted');
+user=null;assert.equal((await GET(new Request('https://test.pcpl'))).status,401);
+// Download assignments without overwriting locally edited data or photos.
+const source=readFileSync('public/visit-v8.js','utf8');const receive=source.slice(source.indexOf('async function receiveAssignments()'),source.indexOf('function downloadCSV('));
+const local=new Map([['existing',{id:'existing',fields:{remarks:'Offline edits'},photos:[{id:'local-photo'}]}]]);
+const client={currentIdentity:{role:'engineer',login:'9000000001'},STORE:{request:async()=>[{id:'existing',fields:{},status:'assigned'},{id:'new-case',fields:f,status:'assigned',createdAt:'now'},{id:'done-case',status:'submitted'}],get:async id=>local.get(id),put:async v=>local.set(v.id,v)}};
+vm.createContext(client);vm.runInContext(receive,client);await client.receiveAssignments();assert.equal(local.get('existing').fields.remarks,'Offline edits');assert.equal(local.get('existing').photos.length,1);assert.equal(local.get('new-case').ownerLogin,'9000000001');assert.equal(local.has('done-case'),false);
+console.log('PASS: admin-only allocation, CSRF, duplicate Case IDs, unknown engineers, isolated engineer lists, received status, assignment download preserves offline edits and photos.');
